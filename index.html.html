@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Painel Motoristas DGA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --secondary-color: #3f37c9;
+            --success-color: #4cc9f0;
+            --accent-color: #f72585;
+            --background-color: #f4f7fe;
+            --card-bg: #ffffff;
+            --text-main: #2b3674;
+            --text-muted: #7f8db7;
+            --border-light: rgba(112, 144, 176, 0.15);
+            --shadow-soft: 0 10px 20px rgba(112, 144, 176, 0.08);
+            --shadow-hover: 0 15px 25px rgba(112, 144, 176, 0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--background-color);
+            color: var(--text-main);
+            padding: 24px;
+        }
+
+        .container {
+            max-width: 1450px;
+            margin: 0 auto;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            border: none;
+            background: var(--card-bg);
+            color: var(--text-main);
+            padding: 12px 20px;
+            border-radius: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: var(--shadow-soft);
+            transition: 0.25s ease;
+            border: 1px solid var(--border-light);
+        }
+
+        .nav-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .nav-btn.active {
+            background: linear-gradient(135deg, var(--primary-color), var(--success-color));
+            color: white;
+        }
+
+        .page {
+            display: none;
+            animation: fadeIn 0.35s ease;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .header-title {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--text-main);
+            line-height: 1.2;
+        }
+
+        .header-subtitle {
+            font-size: 1.12rem;
+            font-weight: 700;
+            color: var(--secondary-color);
+            margin-top: 8px;
+        }
+
+        .header-desc {
+            color: var(--text-muted);
+            font-size: 1rem;
+            margin-top: 10px;
+        }
+
+        .period-badge {
+            display: inline-block;
+            margin-top: 14px;
+            background: rgba(67, 97, 238, 0.10);
+            color: var(--primary-color);
+            padding: 10px 16px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+
+        .kpi-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 18px;
+            margin-bottom: 26px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 22px;
+            padding: 22px;
+            box-shadow: var(--shadow-soft);
+            border: 1px solid var(--border-light);
+            transition: 0.25s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .card-title {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .card-value {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--text-main);
+            line-height: 1.15;
+        }
+
+        .card-value.small {
+            font-size: 1.02rem;
+            font-weight: 700;
+            line-height: 1.45;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1.35fr 1fr;
+            gap: 18px;
+            margin-bottom: 18px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+
+        .chart-container,
+        .info-box,
+        .service-card {
+            background-color: var(--card-bg);
+            border-radius: 22px;
+            padding: 22px;
+            box-shadow: var(--shadow-soft);
+            border: 1px solid var(--border-light);
+        }
+
+        .chart-container {
+            min-height: 440px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-header {
+            font-size: 1.16rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+            color: var(--text-main);
+        }
+
+        .chart-subtitle {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+            line-height: 1.5;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            flex: 1;
+            min-height: 320px;
+        }
+
+        .info-box h3 {
+            font-size: 1.08rem;
+            margin-bottom: 14px;
+            color: var(--text-main);
+        }
+
+        .info-box ul {
+            list-style: none;
+            display: grid;
+            gap: 12px;
+            max-height: 560px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .info-box li {
+            background: #f8faff;
+            border-radius: 14px;
+            padding: 12px 14px;
+            color: var(--text-main);
+            font-size: 0.95rem;
+            line-height: 1.5;
+            border-left: 5px solid var(--primary-color);
+        }
+
+        .info-box strong {
+            color: var(--secondary-color);
+        }
+
+        .methodology-box {
+            background-color: var(--card-bg);
+            border-radius: 22px;
+            padding: 24px;
+            box-shadow: var(--shadow-soft);
+            border: 1px solid var(--border-light);
+            margin-top: 18px;
+        }
+
+        .methodology-box h3 {
+            font-size: 1.15rem;
+            margin-bottom: 14px;
+            color: var(--text-main);
+        }
+
+        .methodology-box p {
+            color: var(--text-main);
+            font-size: 0.97rem;
+            line-height: 1.7;
+            margin-bottom: 12px;
+        }
+
+        .formula {
+            background: rgba(67, 97, 238, 0.08);
+            color: var(--primary-color);
+            padding: 14px 16px;
+            border-radius: 16px;
+            font-weight: 800;
+            font-size: 1rem;
+            margin-top: 10px;
+        }
+
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px;
+        }
+
+        .service-card h3 {
+            font-size: 1.08rem;
+            margin-bottom: 12px;
+            color: var(--text-main);
+        }
+
+        .service-meta {
+            display: inline-block;
+            margin-bottom: 14px;
+            background: rgba(67, 97, 238, 0.10);
+            color: var(--primary-color);
+            padding: 8px 12px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        .service-card p {
+            font-size: 0.96rem;
+            line-height: 1.7;
+            color: var(--text-main);
+            margin-bottom: 10px;
+        }
+
+        .service-card .note {
+            font-size: 0.92rem;
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+
+        @media (max-width: 1080px) {
+
+            .grid-2,
+            .grid-3,
+            .services-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 14px;
+            }
+
+            .header-title {
+                font-size: 1.5rem;
+            }
+
+            .header-subtitle {
+                font-size: 1rem;
+            }
+
+            .card-value {
+                font-size: 1.6rem;
+            }
+
+            .card-value.small {
+                font-size: 0.98rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="topbar">
+            <button class="nav-btn active" onclick="showPage('page1', this)">Página 1 - Visão Geral</button>
+            <button class="nav-btn" onclick="showPage('page2', this)">Página 2 - Aproveitamento</button>
+            <button class="nav-btn" onclick="showPage('page3', this)">Página 3 - Regras dos Serviços</button>
+        </div>
+
+        <!-- PÁGINA 1 -->
+        <section id="page1" class="page active">
+            <header>
+                <div class="header-title">Prefeitura Municipal de Hortolândia</div>
+                <div class="header-subtitle">Secretaria de Inclusão e Desenvolvimento Social – DGA</div>
+                <div class="header-desc">Sistema de Controle de Motoristas e Veículos</div>
+                <div class="period-badge">Período analisado: 26/01/2026 a 26/02/2026</div>
+            </header>
+
+            <div class="kpi-cards">
+                <div class="card">
+                    <div class="card-title">Total de Viagens</div>
+                    <div class="card-value">270</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Janeiro</div>
+                    <div class="card-value">56</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Fevereiro</div>
+                    <div class="card-value">214</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Média Diária</div>
+                    <div class="card-value">8</div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="chart-container">
+                    <div class="chart-header">Distribuição por Serviço</div>
+                    <div class="chart-subtitle">
+                        Visualização completa dos serviços e unidades mencionados no relatório.
+                    </div>
+                    <div class="canvas-wrapper">
+                        <canvas id="servicePieChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="info-box">
+                    <h3>Quantas vezes o DGA enviou motoristas</h3>
+                    <ul>
+                        <li><strong>Cadastro Único / Espaço Incluir:</strong> 59 envios</li>
+                        <li><strong>Conselho Tutelar 1 e 2:</strong> 46 envios</li>
+                        <li><strong>CREAS e Centro POP:</strong> 40 envios</li>
+                        <li><strong>Outras demandas diversas:</strong> 66 envios</li>
+                        <li><strong>Demandas esporádicas:</strong> 48 envios</li>
+                        <li><strong>Visitas específicas (Leonice e Maria):</strong> 19 envios</li>
+                        <li><strong>CRAS Amanda:</strong> 10 envios</li>
+                        <li><strong>CRAS Novo Ângulo:</strong> 9 envios</li>
+                        <li><strong>CRAS Santa Clara:</strong> 11 envios</li>
+                        <li><strong>CRAS Primavera:</strong> 7 envios</li>
+                        <li><strong>CRAS Rosolém:</strong> 7 envios</li>
+                        <li><strong>CRAS Jardim Brasil:</strong> 2 envios</li>
+                        <li><strong>CRAS Vila Real:</strong> 1 envio</li>
+                        <li><strong>CQP2:</strong> 11 envios</li>
+                        <li><strong>Departamento da Pessoa com Deficiência:</strong> 24 envios</li>
+                        <li><strong>Departamento da Assistência Social:</strong> 6 envios</li>
+                        <li><strong>Departamento de Licitações e Convênios:</strong> 2 envios</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="grid-3">
+                <div class="chart-container">
+                    <div class="chart-header">Viagens por Mês</div>
+                    <div class="chart-subtitle">Comparativo mensal do período analisado.</div>
+                    <div class="canvas-wrapper">
+                        <canvas id="monthPieChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-header">Viagens por Semana</div>
+                    <div class="chart-subtitle">Distribuição semanal dos registros no período.</div>
+                    <div class="canvas-wrapper">
+                        <canvas id="weekBarChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-header">Resumo do Período</div>
+                    <div class="chart-subtitle">Síntese visual do período analisado.</div>
+                    <div class="canvas-wrapper">
+                        <canvas id="summaryDoughnutChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PÁGINA 2 -->
+        <section id="page2" class="page">
+            <header>
+                <div class="header-title">Aproveitamento de Motorista por Serviço</div>
+                <div class="header-subtitle">Quantidade de envios e percentual de aproveitamento</div>
+                <div class="header-desc">Comparativo entre os serviços/unidades a partir do número de vezes em que houve
+                    envio de motoristas</div>
+                <div class="period-badge">Período analisado: 26/01/2026 a 26/02/2026</div>
+            </header>
+
+            <div class="kpi-cards">
+                <div class="card">
+                    <div class="card-title">Maior Aproveitamento</div>
+                    <div class="card-value">62%</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Serviço Destaque</div>
+                    <div class="card-value small">Visitas Proteção Especial (Leonice / Maria)</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">2º Maior Aproveitamento</div>
+                    <div class="card-value">60%</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Serviço</div>
+                    <div class="card-value small">Demanda PCD</div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="chart-container">
+                    <div class="chart-header">Quantidade de Envios por Serviço</div>
+                    <div class="chart-subtitle">
+                        Comparativo entre os serviços/unidades a partir do número de vezes em que houve envio de
+                        motoristas.
+                    </div>
+                    <div class="canvas-wrapper">
+                        <canvas id="envioBarChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="info-box">
+                    <h3>Detalhamento dos envios e aproveitamento</h3>
+                    <ul>
+                        <li><strong>Outras demandas diversas:</strong> 66 envios</li>
+                        <li><strong>Cadastro Único / Espaço Incluir:</strong> 59 envios — <strong>55%</strong> de
+                            aproveitamento</li>
+                        <li><strong>Demandas esporádicas:</strong> 48 envios</li>
+                        <li><strong>Conselho Tutelar 1 e 2:</strong> 46 envios</li>
+                        <li><strong>CREAS e Centro POP:</strong> 40 envios — <strong>35%</strong> de aproveitamento</li>
+                        <li><strong>Departamento da Pessoa com Deficiência:</strong> 24 envios — <strong>60%</strong> de
+                            aproveitamento</li>
+                        <li><strong>Visitas específicas (Leonice e Maria):</strong> 19 envios — <strong>62%</strong> de
+                            aproveitamento</li>
+                        <li><strong>CRAS Santa Clara:</strong> 11 envios — <strong>38%</strong> de aproveitamento</li>
+                        <li><strong>CQP2:</strong> 11 envios</li>
+                        <li><strong>CRAS Amanda:</strong> 10 envios — <strong>37%</strong> de aproveitamento</li>
+                        <li><strong>CRAS Novo Ângulo:</strong> 9 envios — <strong>35%</strong> de aproveitamento</li>
+                        <li><strong>CRAS Primavera:</strong> 7 envios — <strong>25%</strong> de aproveitamento</li>
+                        <li><strong>CRAS Rosolém:</strong> 7 envios — <strong>27%</strong> de aproveitamento</li>
+                        <li><strong>Departamento da Assistência Social:</strong> 6 envios</li>
+                        <li><strong>CRAS Jardim Brasil:</strong> 2 envios — <strong>22%</strong> de aproveitamento</li>
+                        <li><strong>Departamento de Licitações e Convênios:</strong> 2 envios</li>
+                        <li><strong>CRAS Vila Real:</strong> 1 envio — <strong>25%</strong> de aproveitamento</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="methodology-box">
+                <h3>Metodologia de cálculo</h3>
+
+                <p>
+                    Os percentuais de aproveitamento foram obtidos a partir do cruzamento dos registros da planilha do
+                    Sistema de Controle de Motoristas e Veículos com os dados provenientes dos formulários de
+                    pré-agendamento de visitas e das observações operacionais registradas pelos serviços.
+                </p>
+
+                <p>
+                    Após a consolidação dessas informações, os dados foram organizados e analisados por meio de scripts
+                    em
+                    <strong>Python</strong>, permitindo identificar os atendimentos com registros completos de chegada e
+                    liberação do motorista e calcular os indicadores de aproveitamento por serviço.
+                </p>
+
+                <p>
+                    Cabe destacar que, por se tratar de um período inicial de utilização do sistema, foram identificadas
+                    algumas inconsistências pontuais nos registros, principalmente relacionadas ao não preenchimento de
+                    determinados horários por parte de algumas coordenações. Nesses casos, os indicadores foram
+                    considerados
+                    de forma conservadora, utilizando apenas os registros válidos disponíveis.
+                </p>
+
+                <div class="formula">
+                    Aproveitamento (%) = (Registros com cálculo válido ÷ Total de registros do serviço) × 100
+                </div>
+            </div>
+        </section>
+
+        <!-- PÁGINA 3 -->
+        <section id="page3" class="page">
+            <header>
+                <div class="header-title">Regras Operacionais dos Serviços</div>
+                <div class="header-subtitle">Sistema de Controle de Motoristas e Veículos – DGA</div>
+                <div class="header-desc">Resumo das dinâmicas de atendimento, quantitativos e observações operacionais
+                </div>
+                <div class="period-badge">Período analisado: 26/01/2026 a 26/02/2026</div>
+            </header>
+
+            <div class="services-grid">
+
+                <div class="service-card">
+                    <h3>Cadastro Único / Espaço Incluir</h3>
+                    <div class="service-meta">59 viagens</div>
+                    <p>Motoristas do DGA são encaminhados ao serviço conforme a demanda ou remanejamento de outros
+                        atendimentos.</p>
+                    <p class="note">Registros incluem liberações antecipadas e remanejamentos operacionais.</p>
+                </div>
+
+                <div class="service-card">
+                    <h3>CREAS e Centro POP</h3>
+                    <div class="service-meta">40 viagens</div>
+                    <p>O DGA disponibiliza motoristas diariamente para atendimento das demandas externas do serviço.</p>
+                    <p class="note">Atendimentos organizados de forma compartilhada entre CREAS e Centro POP.</p>
+                </div>
+
+                <div class="service-card">
+                    <h3>Conselho Tutelar I e II</h3>
+                    <div class="service-meta">46 viagens</div>
+                    <p>O DGA designa diariamente um motorista para cada Conselho Tutelar para diligências e atendimentos
+                        externos.</p>
+                    <p class="note">Há também escala de plantão para ocorrências emergenciais.</p>
+                </div>
+
+                <div class="service-card">
+                    <h3>CRAS Amanda</h3>
+                    <div class="service-meta">10 viagens</div>
+                    <p>Às quartas-feiras o DGA disponibiliza motorista para atendimento das visitas e demandas externas
+                        do CRAS.</p>
+                    <p class="note">Solicitações registradas em período integral ou parcial.</p>
+                </div>
+
+                <div class="service-card">
+                    <h3>CRAS Rosolém e CRAS Vila Real</h3>
+                    <div class="service-meta">8 viagens</div>
+                    <p>Às terças-feiras o DGA disponibiliza motorista para atendimento compartilhado entre os dois
+                        serviços.</p>
+                    <p class="note">Atendimento organizado conforme a dinâmica semanal das equipes.</p>
+                </div>
+
+                <div class="service-card">
+                    <h3>CRAS Primavera</h3>
+                    <div class="service-meta">7 viagens</div>
+                    <p>Às quintas-feiras o DGA disponibiliza motorista para atendimento das demandas externas do
+                        serviço.</p>
+                    <p class="note">Solicitações registradas principalmente para atendimento em período integral.</p>
+                </div>
+
+                <div class="service-card">
+                    <h3>CRAS Novo Ângulo</h3>
+                    <div class="service-meta">9 viagens</div>
+                    <p>Às terças-feiras o DGA disponibiliza motorista para atendimento das demandas externas do CRAS.
+                    </p>
+                    <p class="note">Atendimentos distribuídos entre períodos da manhã e da tarde.</p>
+                </div>
+
+                <div class="service-card">
+                    <h3>CRAS Jardim Brasil / Zuma</h3>
+                    <div class="service-meta">2 viagens</div>
+                    <p>Às sextas-feiras o DGA disponibiliza motorista para atendimento das demandas externas do CRAS.
+                    </p>
+                    <p class="note">Em alguns dias o serviço informou ausência de demanda no período da tarde.</p>
+                </div>
+
+                <div class="service-card">
+                    <h3>Departamento da Pessoa com Deficiência</h3>
+                    <div class="service-meta">24 viagens</div>
+                    <p>O atendimento ocorre conforme demanda, com disponibilização de veículo e motorista quando
+                        necessário.</p>
+                    <p class="note">O departamento também conta com motorista próprio.</p>
+                </div>
+
+                <div class="service-card">
+                    <h3>Visitas Disque 100</h3>
+                    <div class="service-meta">19 viagens</div>
+                    <p>Motorista disponibilizado para atendimento das visitas vinculadas às demandas do Disque 100.</p>
+                    <p class="note">Após o atendimento, o motorista pode ser direcionado para outros serviços.</p>
+                </div>
+
+                <div class="service-card">
+                    <h3>Demandas Esporádicas</h3>
+                    <div class="service-meta">48 viagens</div>
+                    <p>Atendimentos realizados para solicitações emergenciais ou não programadas da Secretaria.</p>
+                    <p class="note">O DGA mantém suporte permanente para essas demandas.</p>
+                </div>
+
+                <div class="service-card">
+                    <h3>Resumo Geral do Período</h3>
+                    <div class="service-meta">270 viagens</div>
+                    <p>No período analisado foram registradas 270 viagens, sendo 56 em janeiro e 214 em fevereiro.</p>
+                    <p class="note">Média operacional aproximada de 8 viagens por dia.</p>
+                </div>
+
+            </div>
+        </section>
+
+        <script>
+            Chart.defaults.font.family = "'Inter', sans-serif";
+            Chart.defaults.color = '#7f8db7';
+
+            const palette = [
+                '#4361ee',
+                '#4cc9f0',
+                '#f72585',
+                '#3f37c9',
+                '#4895ef',
+                '#7209b7',
+                '#b5179e',
+                '#90e0ef',
+                '#577590',
+                '#ff8fab',
+                '#80ed99',
+                '#f9c74f',
+                '#43aa8b',
+                '#f9844a',
+                '#6a4c93',
+                '#1982c4',
+                '#8ac926'
+            ];
+
+            function showPage(pageId, btn) {
+                document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+                document.querySelectorAll('.nav-btn').forEach(button => button.classList.remove('active'));
+                document.getElementById(pageId).classList.add('active');
+                btn.classList.add('active');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            const serviceLabels = [
+                'Cadastro Único / Espaço Incluir',
+                'Conselho Tutelar 1 e 2',
+                'CREAS e Centro POP',
+                'Outras demandas diversas',
+                'Demandas esporádicas',
+                'Visitas específicas (Leonice e Maria)',
+                'CRAS Amanda',
+                'CRAS Novo Ângulo',
+                'CRAS Santa Clara',
+                'CRAS Primavera',
+                'CRAS Rosolém',
+                'CRAS Jardim Brasil',
+                'CRAS Vila Real',
+                'CQP2',
+                'Departamento da Pessoa com Deficiência',
+                'Departamento da Assistência Social',
+                'Departamento de Licitações e Convênios'
+            ];
+
+            const serviceData = [59, 46, 40, 66, 48, 19, 10, 9, 11, 7, 7, 2, 1, 11, 24, 6, 2];
+            const totalService = serviceData.reduce((a, b) => a + b, 0);
+
+            new Chart(document.getElementById('servicePieChart'), {
+                type: 'pie',
+                data: {
+                    labels: serviceLabels,
+                    datasets: [{
+                        data: serviceData,
+                        backgroundColor: palette,
+                        borderWidth: 0,
+                        hoverOffset: 6
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                padding: 12,
+                                usePointStyle: true,
+                                font: { size: 11, weight: '600' }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    const value = context.raw;
+                                    const percent = ((value / totalService) * 100).toFixed(1);
+                                    return ` ${context.label}: ${value} registros (${percent}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            new Chart(document.getElementById('monthPieChart'), {
+                type: 'pie',
+                data: {
+                    labels: ['Janeiro', 'Fevereiro'],
+                    datasets: [{
+                        data: [56, 214],
+                        backgroundColor: ['#4361ee', '#4cc9f0'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { usePointStyle: true, font: { weight: '600' } }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    const total = 56 + 214;
+                                    const percent = ((context.raw / total) * 100).toFixed(1);
+                                    return ` ${context.label}: ${context.raw} viagens (${percent}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            const weekCtx = document.getElementById('weekBarChart').getContext('2d');
+            const weekGradient = weekCtx.createLinearGradient(0, 0, 0, 400);
+            weekGradient.addColorStop(0, '#4361ee');
+            weekGradient.addColorStop(1, '#4cc9f0');
+
+            new Chart(weekCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Semana 1', 'Semana 2', 'Semana 3', 'Semana 4', 'Semana 5 (parcial)'],
+                    datasets: [{
+                        label: 'Viagens',
+                        data: [56, 53, 66, 35, 60],
+                        backgroundColor: weekGradient,
+                        borderRadius: 10,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(163, 174, 209, 0.15)',
+                                drawBorder: false
+                            },
+                            ticks: { precision: 0 }
+                        },
+                        x: {
+                            grid: { display: false, drawBorder: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+
+            new Chart(document.getElementById('summaryDoughnutChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Janeiro', 'Fevereiro'],
+                    datasets: [{
+                        data: [56, 214],
+                        backgroundColor: ['#4361ee', '#f72585'],
+                        borderWidth: 0,
+                        cutout: '65%'
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { usePointStyle: true, font: { weight: '600' } }
+                        }
+                    }
+                }
+            });
+
+            const envioLabels = [
+                'Outras demandas diversas',
+                'Cadastro Único / Espaço Incluir',
+                'Demandas esporádicas',
+                'Conselho Tutelar 1 e 2',
+                'CREAS e Centro POP',
+                'Departamento da Pessoa com Deficiência',
+                'Visitas específicas',
+                'CRAS Santa Clara',
+                'CQP2',
+                'CRAS Amanda',
+                'CRAS Novo Ângulo',
+                'CRAS Primavera',
+                'CRAS Rosolém',
+                'Departamento da Assistência Social',
+                'CRAS Jardim Brasil',
+                'Departamento de Licitações e Convênios',
+                'CRAS Vila Real'
+            ];
+
+            const envioData = [66, 59, 48, 46, 40, 24, 19, 11, 11, 10, 9, 7, 7, 6, 2, 2, 1];
+
+            new Chart(document.getElementById('envioBarChart'), {
+                type: 'bar',
+                data: {
+                    labels: envioLabels,
+                    datasets: [{
+                        label: 'Envios',
+                        data: envioData,
+                        backgroundColor: [
+                            '#3f37c9', '#4361ee', '#4cc9f0', '#f72585', '#4895ef',
+                            '#7209b7', '#b5179e', '#90e0ef', '#577590', '#ff8fab',
+                            '#80ed99', '#f9c74f', '#43aa8b', '#f9844a', '#6a4c93',
+                            '#1982c4', '#8ac926'
+                        ],
+                        borderRadius: 8,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(163, 174, 209, 0.15)',
+                                drawBorder: false
+                            }
+                        },
+                        y: {
+                            grid: {
+                                display: false,
+                                drawBorder: false
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    return ` ${context.raw} envios`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        </script>
+</body>
+
+</html>
